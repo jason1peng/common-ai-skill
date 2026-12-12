@@ -1,0 +1,93 @@
+---
+name: subagent-review-loop
+description: Run an iterative subagent code-review loop: launch a read-only reviewer subagent (optionally with a specific model), triage its verdict, fix blocking findings in the parent session, verify build/tests, push, and re-review until the reviewer returns APPROVED. Use when the user asks for a review loop, reviewer-driven polish, "review until approved", or a second-model review pass on a branch or PR.
+---
+
+# Subagent Review Loop
+
+Orchestrate a bounded fix/re-review cycle between the parent session (the only
+writer) and a read-only reviewer subagent. The reviewer never edits files; the
+parent never reviews its own work as a substitute for the reviewer.
+
+## When to use
+
+- The user asks for a subagent review loop, a second-model review, or "review
+  until approved".
+- A feature branch or PR needs independent review before merge.
+
+Do not use it as a general code-quality gate when the user asked for a single
+review; one reviewer pass is then enough.
+
+## Protocol
+
+### Phase 0 — Prepare (parent)
+
+1. Confirm the work is committed on a review branch (not the default branch),
+   with build and tests green: run the repo's test command yourself.
+   Reviewer subagents usually have **no shell tool** and cannot run builds.
+2. Open or identify the PR. GitHub rejects empty PRs: the branch needs at
+   least one commit that differs from the base.
+3. Read the repo's own standards first if present (`AGENTS.md`,
+   `docs/principles.md`). Builtin reviewer agents inherit `AGENTS.md`
+   automatically via project context; pass the principles path in the task if
+   the repo keeps standards elsewhere.
+
+### Phase 1 — Launch the reviewer (per round)
+
+Use the `subagent` tool with a **builtin read-only agent** (e.g. `reviewer`)
+and, if the user named a model, that exact provider/model id with a thinking
+suffix (e.g. `model: "provider/model-id:high"`). Validate the model id exists
+(first check `~/.pi/agent/models.json` or the configured model list) and the
+agent name is a valid builtin before launching.
+
+The task prompt must state:
+
+- **Scope**: exact files/commit range and what changed. Note: `watchdog_diff`
+  cannot inspect committed ranges; either supply a diff artifact or tell the
+  reviewer to review the current committed state of the named files.
+- **Round context**: which findings from prior rounds were fixed and how, plus
+  the specific questions to verify (e.g. "does the guard break the retry
+  path?").
+- **Verdict contract** (require verbatim):
+  - Findings classified `BLOCKING` (cite file:line + concrete failure scenario
+    + why tests/docs don't already cover it) vs `NON-BLOCKING`.
+  - No P0/P1-blocking findings → `VERDICT: APPROVED`; otherwise
+    `VERDICT: CHANGES_REQUESTED`.
+  - Output must end with **exactly one** `VERDICT:` line.
+
+Launches run detached/async; do not poll or `bg_wait` — the session is woken
+on completion. Use a one-shot `status` check only if the user asks.
+
+### Phase 2 — Triage (parent)
+
+- Read the reviewer's output file. **Do not trust the verdict label**: verify
+  each blocking claim against the code before accepting it; reject findings
+  that are speculative, out of scope, or already covered.
+- Fix all accepted blocking findings. Cheap, high-value non-blocking items may
+  be fixed in the same pass; list the rest as deferred notes.
+- Every bug fix ships a regression test that fails without the fix (see the
+  repo's principles if defined).
+
+### Phase 3 — Verify and repeat (parent)
+
+1. Run build + full test suite yourself; fix fallout.
+2. Rebuild/relaunch the app or run the repo's smoke check if the change is
+   user-visible.
+3. Commit and push (updates the PR).
+4. Launch the next round with the round-N fixes summarized as verification
+   questions.
+
+### Loop guardrails
+
+- Default cap: **3 rounds**. At the cap with findings still open, stop and
+  present the remaining findings to the user rather than looping forever.
+- Each round's fixes should shrink the finding set; if a round introduces as
+  many findings as it fixes, stop and reassess scope with the user.
+- Ask the user before adopting new product/scope decisions the findings imply.
+- After APPROVED, offer to merge the PR and clean up the branch; do not merge
+  without being asked.
+
+## Final report format
+
+Summarize per round: verdict, findings fixed (with commits), findings deferred,
+and final test/build evidence. End with the merge/cleanup offer.
