@@ -35,10 +35,15 @@ review; one reviewer pass is then enough.
 ### Phase 1 — Launch the reviewer (per round)
 
 Use the `subagent` tool with a **builtin read-only agent** (e.g. `reviewer`)
-and, if the user named a model, that exact provider/model id with a thinking
-suffix (e.g. `model: "provider/model-id:high"`). Validate the model id exists
-(first check `~/.pi/agent/models.json` or the configured model list) and the
-agent name is a valid builtin before launching.
+and, if the user named a model, that exact provider/model id. **Default the
+thinking level to medium**: always pass an explicit `:thinking` suffix — the
+user's choice if given, otherwise `:medium` (e.g. `model:
+"provider/model-id:medium"`). If the user named neither model nor thinking,
+pass the agent's builtin agent name without a model override only if that
+agent's default thinking is medium; otherwise pick the session's configured
+review model at `:medium`. Validate the model id exists (first check
+`~/.pi/agent/models.json` or the configured model list) and the agent name is
+a valid builtin before launching.
 
 The task prompt must state:
 
