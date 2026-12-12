@@ -36,14 +36,20 @@ review; one reviewer pass is then enough.
 
 Use the `subagent` tool with a **builtin read-only agent** (e.g. `reviewer`)
 and, if the user named a model, that exact provider/model id. **Default the
-thinking level to medium**: always pass an explicit `:thinking` suffix — the
-user's choice if given, otherwise `:medium` (e.g. `model:
-"provider/model-id:medium"`). If the user named neither model nor thinking,
-pass the agent's builtin agent name without a model override only if that
-agent's default thinking is medium; otherwise pick the session's configured
-review model at `:medium`. Validate the model id exists (first check
-`~/.pi/agent/models.json` or the configured model list) and the agent name is
-a valid builtin before launching.
+thinking level to medium**: always pass an explicit `:thinking` suffix, with
+one exception — the user named neither model nor thinking and a builtin agent
+whose spec (`thinking:` field in the agent definition, e.g.
+`~/.pi/agent/npm/node_modules/pi-subagents/agents/reviewer.md`) already
+defaults to medium may launch without a model override. Otherwise the user's
+choice wins; absent a choice use `:medium` (e.g. `model:
+"provider/model-id:medium"`), or the session's default model at `:medium` if
+the user named no model.
+
+Before launching, validate against the configured model list (first check
+`~/.pi/agent/models.json`): the model id exists, the agent name is a valid
+builtin, **and the model supports the requested thinking level** (check that
+model's `thinkingLevelMap`; a `null` entry means unsupported). If `:medium`
+is unsupported, use the nearest supported level (typically `:high`).
 
 The task prompt must state:
 
@@ -67,9 +73,9 @@ on completion. Use a one-shot `status` check only if the user asks.
 
 When the user asks for multiple reviewers (different models or thinking
 levels), launch them as **independent parallel async `subagent` calls in one
-reply** (or one scripted parallel workflow), each with the same task template
-but its own `model` override (e.g. `provider/a:high`, `provider/b:minimal`).
-Validate every model id before launching. Keep the panel small (2–3); more
+reply**, each with the same task template but its own `model` override (e.g.
+`provider/a:high`, `provider/b:minimal`). Validate every model id **and its
+thinking level** (per Phase 1) before launching. Keep the panel small (2–3); more
 reviewers cost tokens without proportionally better signal.
 
 Panel triage rules (in addition to Phase 2):
@@ -79,9 +85,9 @@ Panel triage rules (in addition to Phase 2):
 - A deduplicated finding is **accepted as blocking if at least one reviewer
   flagged it BLOCKING and parent verification confirms it**; reviewer
   disagreements are noted, not auto-resolved by vote.
-- The round passes only when **every** panel member's verdict is APPROVED;
-  one CHANGES_REQUESTED with a confirmed blocking finding keeps the loop
-  going.
+- The round passes only when **every** panel member's verdict is APPROVED or
+  has had all of its blocking findings rejected in triage; one
+  CHANGES_REQUESTED with a confirmed blocking finding keeps the loop going.
 - Give each reviewer the identical scope and verdict contract so outputs are
   comparable.
 
