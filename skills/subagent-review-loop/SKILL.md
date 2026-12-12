@@ -38,18 +38,20 @@ Use the `subagent` tool with a **builtin read-only agent** (e.g. `reviewer`)
 and, if the user named a model, that exact provider/model id. **Default the
 thinking level to medium**: always pass an explicit `:thinking` suffix, with
 one exception — the user named neither model nor thinking and a builtin agent
-whose spec (`thinking:` field in the agent definition, e.g.
-`~/.pi/agent/npm/node_modules/pi-subagents/agents/reviewer.md`) already
-defaults to medium may launch without a model override. Otherwise the user's
-choice wins; absent a choice use `:medium` (e.g. `model:
-"provider/model-id:medium"`), or the session's default model at `:medium` if
-the user named no model.
+whose spec's `thinking:` field (in the agent definition file, e.g.
+`~/.pi/agent/npm/node_modules/pi-subagents/agents/reviewer.md`; note levels
+vary per agent, `reviewer` is `high`, `researcher` is `medium`) already
+equals the level the loop would request, so it may launch without a model
+override. Otherwise the user's choice wins; absent a choice, use the
+session's default model at `:medium` (e.g. `model:
+"provider/model-id:medium"`).
 
 Before launching, validate against the configured model list (first check
 `~/.pi/agent/models.json`): the model id exists, the agent name is a valid
 builtin, **and the model supports the requested thinking level** (check that
-model's `thinkingLevelMap`; a `null` entry means unsupported). If `:medium`
-is unsupported, use the nearest supported level (typically `:high`).
+model's `thinkingLevelMap`; a `null` entry means unsupported). If the
+requested level is unsupported, use the nearest supported level (typically
+`:high`).
 
 The task prompt must state:
 
