@@ -8,6 +8,7 @@ Shared source-of-truth repository for reusable AI/pi skills.
 - `skills/plan-quality/` - plan creation/review guidance with plain-language writing, a small Mermaid diagram, a required execution checklist, phase dependencies, parallelization decisions, verification, and scope boundaries.
 - `skills/worktree-branch-cleanup/` - read-only audit of git worktrees and local branches producing a DELETE / KEEP / REVIEW report with evidence and suggested cleanup commands.
 - `skills/meeting-transcript-to-slack/` - transcript-first meeting summaries with a user review/approval gate before Slack posting.
+- `skills/subagent-review-loop/` - iterative reviewer-subagent fix/re-review loop with optional multi-model reviewer panels, verdict triage, parent-side verification, and round guardrails.
 
 ## Local pi Setup
 
