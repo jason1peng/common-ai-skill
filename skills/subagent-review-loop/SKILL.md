@@ -51,7 +51,7 @@ The task prompt must state:
 - **Verdict contract** (require verbatim):
   - Findings classified `BLOCKING` (cite file:line + concrete failure scenario
     + why tests/docs don't already cover it) vs `NON-BLOCKING`.
-  - No P0/P1-blocking findings → `VERDICT: APPROVED`; otherwise
+  - No `BLOCKING` findings → `VERDICT: APPROVED`; otherwise
     `VERDICT: CHANGES_REQUESTED`.
   - Output must end with **exactly one** `VERDICT:` line.
 
