@@ -1,6 +1,6 @@
 ---
 name: subagent-review-loop
-description: Run an iterative subagent code-review loop: launch a read-only reviewer subagent (optionally with a specific model), triage its verdict, fix blocking findings in the parent session, verify build/tests, push, and re-review until the reviewer returns APPROVED. Use when the user asks for a review loop, reviewer-driven polish, "review until approved", or a second-model review pass on a branch or PR.
+description: Run an iterative subagent code-review loop: launch one or more read-only reviewer subagents (optionally a panel with different models/thinking levels), triage their verdicts, fix blocking findings in the parent session, verify build/tests, push, and re-review until all reviewers return APPROVED. Use when the user asks for a review loop, reviewer-driven polish, "review until approved", a second-model review pass, or multi-reviewer/multi-model review on a branch or PR.
 ---
 
 # Subagent Review Loop
@@ -58,9 +58,31 @@ The task prompt must state:
 Launches run detached/async; do not poll or `bg_wait` — the session is woken
 on completion. Use a one-shot `status` check only if the user asks.
 
+#### Multi-reviewer panel (optional)
+
+When the user asks for multiple reviewers (different models or thinking
+levels), launch them as **independent parallel async `subagent` calls in one
+reply** (or one scripted parallel workflow), each with the same task template
+but its own `model` override (e.g. `provider/a:high`, `provider/b:minimal`).
+Validate every model id before launching. Keep the panel small (2–3); more
+reviewers cost tokens without proportionally better signal.
+
+Panel triage rules (in addition to Phase 2):
+
+- **Deduplicate** findings across outputs by file:line/root cause before
+  acting; one fix should close all duplicates.
+- A deduplicated finding is **accepted as blocking if at least one reviewer
+  flagged it BLOCKING and parent verification confirms it**; reviewer
+  disagreements are noted, not auto-resolved by vote.
+- The round passes only when **every** panel member's verdict is APPROVED;
+  one CHANGES_REQUESTED with a confirmed blocking finding keeps the loop
+  going.
+- Give each reviewer the identical scope and verdict contract so outputs are
+  comparable.
+
 ### Phase 2 — Triage (parent)
 
-- Read the reviewer's output file. **Do not trust the verdict label**: verify
+- Read each reviewer's output file. **Do not trust the verdict label**: verify
   each blocking claim against the code before accepting it; reject findings
   that are speculative, out of scope, or already covered.
 - Fix all accepted blocking findings. Cheap, high-value non-blocking items may
