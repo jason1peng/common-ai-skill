@@ -70,6 +70,7 @@ Include only when local setup is non-trivial.
 - Prefer running the real entry point with realistic input, reading saved data back, and seeing the expected failures over source-only or mock-only evidence.
 - For external contracts: identify contract-visible operations/entry points; request/response required fields, types, and nullability; status, error, and compatibility behavior.
 - For durable-state shape: identify the owner table/entity; columns, types, nullability, and defaults; keys/constraints; and writer/reader.
+- When the change touches persistent or session state, enumerate the lifecycle entry points it must handle — load, re-entry/retry, edit, save, quit/teardown — and verify each has a test or a stated reason it needs none.
 - For preservation work: which surfaces need behavioral checks versus zero-diff checks.
 
 ## 4. Test data, state, and isolation
@@ -88,6 +89,7 @@ Use when the change touches input validation, status codes, parsing, auth, or fa
 - Which invalid inputs must be tested.
 - Expected status code, error shape, or message when it matters.
 - Whether any non-2xx failure is acceptable.
+- Every write path states its trust precondition: what in-memory or on-disk state must be verified before the write, and what happens when the precondition fails.
 - Which validation polish is follow-up rather than required now.
 
 ## 6. Completeness expectations
@@ -95,6 +97,9 @@ Use when the change touches input validation, status codes, parsing, auth, or fa
 - Expected source/config/script/doc files to change or add, including relevant repository instructions and actual consumers.
 - Expected tests to change or add.
 - Classify data changes as schema-only, data migration/backfill, or seeding.
+- Migrations define an end state: what happens to each legacy artifact after success, and which crash windows between steps lose data (or are recoverable).
+- Every bug-fix task names the regression test that would fail before the fix, plus boundary tests for the fixed invariant.
+- Adding a test is not the default: prefer extending an existing test that already covers the area, and prune or consolidate tests whose special case no longer earns its place (overlapping coverage, behavior that was removed). A suite should stay meaningful, not only grow.
 - Generated or local files that must not be committed.
 
 ## 7. Multi-phase execution and parallelization
