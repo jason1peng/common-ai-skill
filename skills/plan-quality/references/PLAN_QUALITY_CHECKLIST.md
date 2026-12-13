@@ -99,6 +99,7 @@ Use when the change touches input validation, status codes, parsing, auth, or fa
 - Classify data changes as schema-only, data migration/backfill, or seeding.
 - Migrations define an end state: what happens to each legacy artifact after success, and which crash windows between steps lose data (or are recoverable).
 - Every bug-fix task names the regression test that would fail before the fix, plus boundary tests for the fixed invariant.
+- Adding a test is not the default: prefer extending an existing test that already covers the area, and prune or consolidate tests whose special case no longer earns its place (overlapping coverage, behavior that was removed). A suite should stay meaningful, not only grow.
 - Generated or local files that must not be committed.
 
 ## 7. Multi-phase execution and parallelization
