@@ -1,6 +1,6 @@
 ---
 name: subagent-review-loop
-description: Run an iterative subagent code-review loop: launch one or more read-only reviewer subagents (optionally a panel with different models/thinking levels), triage their verdicts, fix blocking findings in the parent session, verify build/tests, push, and re-review until all reviewers return APPROVED. Use when the user asks for a review loop, reviewer-driven polish, "review until approved", a second-model review pass, or multi-reviewer/multi-model review on a branch or PR.
+description: "Run an iterative subagent code-review loop: launch one or more read-only reviewer subagents (optionally a panel with different models/thinking levels), triage their verdicts, fix blocking findings in the parent session, verify build/tests, push, and re-review until all reviewers return APPROVED. Use when the user asks for a review loop, reviewer-driven polish, \"review until approved\", a second-model review pass, or multi-reviewer/multi-model review on a branch or PR."
 ---
 
 # Subagent Review Loop
