@@ -14,7 +14,7 @@ Keep `Overview`, the diagram, and `Change` free of low-level clutter so the appr
 - **Do not omit findings as "obvious".** Context you just discovered while exploring the repo — target files, an existing helper or test to mirror, callers that rely on an error type, or a non-obvious repo rule — is invisible to a cold-start LLM session unless you write it down.
 - **Pin behavioral choices and boundaries.** State concrete rules for edge cases and failure modes (for example, which status codes retry and which fail immediately) so the implementer never invents product behavior.
 - **Do not paste pre-written implementation code or micro-step scripts.** Uncompiled multi-line code blocks, line numbers, and mechanical edit lists ("1. Open X, 2. Import Y, 3. Paste Z") go stale and anchor LLMs on broken snippets instead of the live file. Small type, CLI, or payload shapes are fine when defining a contract.
-- **Separate binding intent from adaptable mechanics.** `Scope`, `Not changing`, and behavioral/contract `Decisions` are authoritative; file paths, internal helper names, and command flags are starting points the implementer must verify against live code so a minor planner oversight or recent merge does not confuse execution.
+- **Separate binding intent from adaptable mechanics.** `Scope`, `Not changing`, and behavioral/contract `Decisions` are authoritative; paths, helper names, and command flags are starting points the implementer verifies against live code (see `PLAN_QUALITY_CHECKLIST.md` §2).
 
 ## Use plain words
 
@@ -92,7 +92,7 @@ _Highlighted: the new retry steps._
 ## Change
 - Scope: for a timeout or server error, make at most 3 attempts in total, waiting a few seconds between them.
 - Not changing: which orders are saved, the import schedule, and how a failed import is reported.
-- Done when: transient partner failures recover within 3 attempts, persistent failures mark the import failed after 3 attempts, and client/job checks pass.
+- Done when: a partner that fails twice recovers and saves every order, while a partner that always fails marks the import failed after 3 attempts.
 
 ## Implementation
 - Targets: add retry handling in `src/partners/PartnerClient.ts` (`fetchOrders`), mirroring the backoff helper in `src/common/retry.ts`.
@@ -102,7 +102,7 @@ _Highlighted: the new retry steps._
 ## Verification
 - Tests: in `src/partners/__tests__/PartnerClient.test.ts` and `src/jobs/__tests__/nightlyOrderImport.int.test.ts` (against a local stub HTTP server rather than mocking `PartnerClient`), assert: (1) two 503s followed by 200 saves every order, (2) three 503s marks the import failed after exactly 3 attempts, and (3) HTTP 401 fails on attempt 1 without retry.
 - Commands: `pnpm test -- PartnerClient nightlyOrderImport && pnpm typecheck && pnpm lint`
-- Runtime check: run `pnpm job:run nightly-order-import --dry-run` against the local stub partner server and confirm the retry log lines and exit code 0.
+- Runtime check: run `pnpm job:run nightly-order-import` against the local stub partner server and confirm the retry log lines, saved orders, and exit code 0.
 
 ## Execution checklist
 - [ ] The import makes up to 3 attempts on transient partner timeouts or 5xx errors, and all `Verification` checks pass.

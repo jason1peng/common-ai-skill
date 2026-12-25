@@ -34,7 +34,7 @@ If a plan exceeds 3 phases, treat that as a defect until each phase is individua
 3. Draft `Implementation` and `Verification` for a **cold-start implementer** with no memory of the planning conversation:
    - In `Implementation`, name exact target files/entry points, existing repo patterns to mirror, settled behavioral/edge-case decisions, and caller/invariant guardrails. Pin decisions and boundaries — never paste pre-written code blocks, brittle line numbers, or micro-step edit scripts.
    - In `Verification`, specify behavioral tests to add or update (including fail-without-fix proof for bug fixes), exact repo-verified test and build/typecheck/lint commands, and a surface-matched live/runtime check whenever unit tests alone do not prove real wiring (using an explicit `Manual check:` bullet if environment boundaries block the agent from running it).
-4. Read `references/PLAN_QUALITY_CHECKLIST.md` and pull in only the optional items that reduce real ambiguity for this task. Only when a plan adds or alters an external contract or durable data shape, require explicit contract/state-shape, data-classification, and read-back evidence. Always apply its scope test to planned features, edge cases, and future-proofing, removing unrequested scope while preserving explicitly requested or approved behavior.
+4. Read `references/PLAN_QUALITY_CHECKLIST.md` and pull in only the optional items that reduce real ambiguity for this task. Only when a plan adds or alters an external contract or changes data, require explicit contract/state-shape, data-classification (schema-only, migration/backfill, seeding), and read-back evidence. Always apply its scope test to planned features, edge cases, and future-proofing, removing unrequested scope while preserving explicitly requested or approved behavior.
 5. Only if the work truly has separable units: split into `Phases`, write one `Why separate:` justification line per phase, give each phase concrete `Implementation` and `Verification` bullets, and draw the phase order when phases run in parallel.
 6. Classify unknowns instead of guessing: decisions needed before execution are explicit blockers; everything else is a recorded assumption or follow-up.
 7. End with a task-specific `Execution checklist`: one short checkbox per phase (so usually one checkbox).
@@ -47,8 +47,8 @@ If a plan exceeds 3 phases, treat that as a defect until each phase is individua
 - Include one small Mermaid diagram in the Overview unless the change is trivial, such as a one-line fix. When phases run in parallel, also draw the phase order under `## Parallelization`. Diagrams illustrate the text and never add scope.
 - Scope, out-of-scope, grounded `Implementation`, and concrete `Verification` are always present.
 - `Implementation` must not omit discovered file paths, reference patterns, caller constraints, or settled edge-case decisions as "obvious", and must not prescribe pre-written implementation code dumps, line numbers, or mechanical step-by-step edit lists.
-- Separate binding intent from adaptable mechanics: `Scope`, `Not changing`, and product/contract `Decisions` bind the implementer (stop and escalate if reality contradicts them), whereas `Targets`, helper names, and command flags are grounded starting points — if live code has drifted or exposes an unmentioned caller, adapt to the live repository rather than forcing stale plan details.
-- `Verification` always specifies: (1) target test file/suite and behavioral cases (preferring real integration/entry-point paths over mocking the seam under change, plus fail-before-fix proof for bug fixes), (2) exact repo-verified test and typecheck/lint/build commands, and (3) a surface-matched live/runtime check (CLI, API/HTTP call, browser/UI check, or state read-back) whenever unit tests alone do not prove real wiring — or an explicit `Manual check:` bullet when sandbox/credentials prevent automated execution.
+- Keep binding intent (`Scope`, `Not changing`, product/contract `Decisions`) separate from adaptable mechanics (`Targets`, helper names, command flags); resolve plan-vs-repo drift per the hierarchy of truth in `references/PLAN_QUALITY_CHECKLIST.md`.
+- `Verification` specifies: (1) target test file/suite and behavioral cases (preferring real integration/entry-point paths over mocking the seam under change, plus fail-before-fix proof for bug fixes), (2) exact repo-verified test and typecheck/lint/build commands, and (3) a surface-matched live/runtime check (CLI, API/HTTP call, browser/UI check, or state read-back) whenever unit tests alone do not exercise the real entry point — or an explicit `Manual check:` bullet when sandbox/credentials prevent automated execution.
 - Phase identifiers, `Depends on`, `Produces`, handoffs, waves, and join gates appear **only** in genuinely multi-phase plans. Never write `Depends on: none` for a single-unit plan.
 - Each phase in a multi-phase plan carries a one-line `Why separate:` reason that states, in plain words, which checklist phase test (a–d) it meets, for example "runs in parallel with P2; they share no files". A bare letter is not a reason.
 - A `Parallelization` line is required only when there is more than one phase; state which phases run concurrently, or that execution is sequential and why.
@@ -96,8 +96,12 @@ Multi-phase shape — only when each phase passes the test. Keep it this terse:
 
 <diagram of the change, as in the default shape>
 
-## Phases
+## Change
+- Scope: <the combined change, in plain words, and where it stops>
 - Not changing: <what must stay exactly as it is across all phases, user-visible behavior first>
+- Done when: <plain-language summary of the combined outcome for the approver>
+
+## Phases
 
 ### P1: <goal>
 - Why separate: runs in parallel with P2; they share no files.
@@ -144,7 +148,7 @@ When reviewing a plan, lead with what to cut, then what would cause a cold-start
 - Missing overview, scope boundaries, or real dependencies
 - Unsafe parallelization assumptions
 - Whether the execution checklist is followable without inventing decisions
-- For plans adding or altering an external contract or durable data shape: check implicit contracts, durable-state shape, data classification, and read-back evidence
+- For plans adding or altering an external contract or changing data: check implicit contracts, durable-state shape, data classification, and read-back evidence
 - Readability problems the approver would trip on: jargon, run-on bullets or checkboxes, implementer detail ahead of the summary, or a missing or confusing diagram (see `references/PLAN_WRITING_GUIDE.md`)
 - Open questions needing user/product judgment, and items safe to defer
 

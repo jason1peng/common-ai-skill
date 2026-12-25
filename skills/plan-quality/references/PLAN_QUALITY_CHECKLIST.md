@@ -59,7 +59,7 @@ Always required. Assume the implementer is an LLM or engineer starting in a fres
 - Verified against the live repository before writing: real source/config/doc paths, existing helpers or patterns to mirror, and repository standards (`AGENTS.md`, `CLAUDE.md`, `docs/index.md`, `docs/principles.md` when present).
 - Pinned behavioral and edge-case decisions so the implementer never guesses product or contract intent.
 - Callers, consumers, and invariants that must hold, plus generated or local files that must not be committed.
-- When data changes are involved, classify them as schema-only, data migration/backfill, or seeding.
+- Every data change is classified as schema-only, data migration/backfill, or seeding.
 - Decisions and contracts only — no pre-written implementation code dumps, line numbers, or step-by-step mechanical edit scripts (small interface, CLI, or payload shapes are fine when defining a contract).
 - Hierarchy of truth when plan and repo disagree: `Scope`, `Not changing`, and product/contract `Decisions` bind execution (stop and escalate if invalidated), whereas `Targets`, helper signatures, local control flow, and script flags yield to live repository code when minor planner oversights or repo drift appear.
 
