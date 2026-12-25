@@ -7,7 +7,7 @@ description: "Keeps implementation plans small, readable, and executable by a co
 
 ## Overview
 
-Use this skill to turn a request into a small, executable implementation plan that an approver can read quickly and a cold-start implementer (a person or an LLM in a fresh session) can execute reliably. It explains the change in plain words with a small diagram, defines scope and non-scope, pins grounded implementation decisions and guardrails, specifies concrete tests and surface-matched verification, and ends with a task-specific execution checklist. It supports creating, reviewing, refining, and learning from plans.
+Use this skill to turn a request into a small, executable implementation plan that an approver can read quickly and a cold-start implementer (a person or an LLM in a fresh session) can execute reliably. It explains the change in plain words with a small diagram, defines scope and non-scope, pins grounded implementation decisions and guardrails, specifies concrete tests and surface-matched verification, and ends with a task-specific execution checklist. It supports creating, reviewing, refining, retrofitting, and learning from plans.
 
 A good plan is the **shortest** document that lets an approver decide without reading the code and lets a cold-start implementer make the right change and prove it works without guessing. Length, phase count, pre-written code dumps, and jargon are costs, not signals of quality.
 
@@ -33,7 +33,7 @@ If a plan exceeds 3 phases, treat that as a defect until each phase is individua
 2. Read `references/PLAN_WRITING_GUIDE.md`, then draft the top of the plan (`Overview`, diagram, `Change`) as **one** change in plain words for the approver: scope, what must not change, and high-level done-when outcome, adding one small diagram unless the change is trivial.
 3. Draft `Implementation` and `Verification` for a **cold-start implementer** with no memory of the planning conversation:
    - In `Implementation`, name exact target files/entry points, existing repo patterns to mirror, settled behavioral/edge-case decisions, and caller/invariant guardrails. Pin decisions and boundaries — never paste pre-written code blocks, brittle line numbers, or micro-step edit scripts.
-   - In `Verification`, specify behavioral tests to add or update (including fail-without-fix proof for bug fixes), exact repo-verified test and build/typecheck/lint commands, and a surface-matched live/runtime check whenever unit tests alone do not exercise the real entry point (using an explicit `Manual check:` bullet if environment boundaries block the agent from running it).
+   - In `Verification`, specify behavioral tests to add or update (including fail-before-fix proof for bug fixes), exact repo-verified test and build/typecheck/lint commands, and a surface-matched live/runtime check whenever unit tests alone do not exercise the real entry point (using an explicit `Manual check:` bullet if environment boundaries block the agent from running it).
 4. Read `references/PLAN_QUALITY_CHECKLIST.md` and pull in only the optional items that reduce real ambiguity for this task. Only when a plan adds or alters an external contract or changes data, require explicit contract/state-shape, data-classification (schema-only, migration/backfill, seeding), and read-back evidence. Always apply its scope test to planned features, edge cases, and future-proofing, removing unrequested scope while preserving explicitly requested or approved behavior.
 5. Only if the work truly has separable units: split into `Phases`, write one `Why separate:` justification line per phase, give each phase concrete `Implementation` and `Verification` bullets, and draw the phase order when phases run in parallel.
 6. Classify unknowns instead of guessing: decisions needed before execution are explicit blockers; everything else is a recorded assumption or follow-up.
@@ -72,6 +72,7 @@ _Highlighted: <what is new or changed>._
 ## Change
 - Scope: <the one change, in plain words, and where it stops>
 - Not changing: <what must stay exactly as it is, user-visible behavior first>
+- Out of scope: <explicit follow-up or non-goal the approver should not expect>
 - Done when: <plain-language summary of observable proof for the approver>
 
 ## Implementation
@@ -82,7 +83,7 @@ _Highlighted: <what is new or changed>._
 ## Verification
 - Tests: <target test file/suite and behavioral cases to assert; for bug fixes, fail-before-fix proof>
 - Commands: <exact repo-verified focused test + build/typecheck/lint commands>
-- Runtime check: <surface-matched live CLI/API/browser/read-back check, or `Manual check:` if environment-blocked; omit only when automated tests already exercise the real entry point>
+- Runtime check: <surface-matched live CLI/API/browser/read-back check, or `Manual check:` if environment-blocked; omit only when unit tests alone already exercise the real entry point>
 
 ## Execution checklist
 - [ ] <the outcome in one short line>, and all `Verification` checks pass.
@@ -99,6 +100,7 @@ Multi-phase shape — only when each phase passes the test. Keep it this terse:
 ## Change
 - Scope: <the combined change, in plain words, and where it stops>
 - Not changing: <what must stay exactly as it is across all phases, user-visible behavior first>
+- Out of scope: <explicit follow-up or non-goal across all phases>
 - Done when: <plain-language summary of the combined outcome for the approver>
 
 ## Phases
