@@ -5,7 +5,7 @@ Shared source-of-truth repository for reusable AI/pi skills.
 ## Skills
 
 - `skills/repo-documentation-harness/` - reusable documentation harness skill for creating `docs/index.md`, `docs/principles.md`, and root AI instruction links.
-- `skills/plan-quality/` - plan creation/review guidance with plain-language writing, a small Mermaid diagram, a required execution checklist, phase dependencies, parallelization decisions, verification, and scope boundaries.
+- `skills/plan-quality/` - plan creation/review guidance balancing human readability (plain-language overview and Mermaid diagram) with cold-start LLM execution (grounded `Implementation` decisions, surface-matched `Verification` tests/commands/runtime checks, scope and phase discipline, and an execution checklist).
 - `skills/worktree-branch-cleanup/` - read-only audit of git worktrees and local branches producing a DELETE / KEEP / REVIEW report with evidence and suggested cleanup commands.
 - `skills/meeting-transcript-to-slack/` - transcript-first meeting summaries with a user review/approval gate before Slack posting.
 - `skills/subagent-review-loop/` - iterative reviewer-subagent fix/re-review loop with optional multi-model reviewer panels, verdict triage, parent-side verification, and round guardrails.
