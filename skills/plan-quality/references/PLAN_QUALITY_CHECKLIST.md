@@ -61,7 +61,7 @@ Always required. Assume the implementer is an LLM or engineer starting in a fres
 - Callers, consumers, and invariants that must hold, plus generated or local files that must not be committed.
 - Every data change is classified as schema-only, data migration/backfill, or seeding.
 - Decisions and contracts only — no pre-written implementation code dumps, line numbers, or step-by-step mechanical edit scripts (small interface, CLI, or payload shapes are fine when defining a contract).
-- Hierarchy of truth when plan and repo disagree: `Scope`, `Not changing`, and product/contract `Decisions` bind execution (stop and escalate if invalidated), whereas `Targets`, helper signatures, local control flow, and script flags yield to live repository code when minor planner oversights or repo drift appear.
+- Hierarchy of truth when plan and repo disagree: `Scope`, `Not changing`, and behavioral/contract `Decisions` bind execution (stop and escalate if invalidated), whereas `Targets`, helper signatures, local control flow, and command flags yield to live repository code when minor planner oversights or repo drift appear.
 
 ## 3. Testing and surface-matched verification
 
@@ -70,7 +70,7 @@ Always required. Prove real behavior rather than internal mocks or narrow compil
 - **Meaningful behavioral tests**: target test file or suite and concrete scenarios (happy path, key failure/boundary cases, and non-regression). Prefer integration or real entry-point tests over isolated unit mocks that mock away the seam under change; skip useless tests for passive config or trivial data holders.
 - **Fail-before-fix proof for bug fixes**: specify how the regression test reproduces the bug (fails without the fix, passes with it) so a tautological test cannot pass by accident.
 - **Exact verified commands**: real repository commands for both focused tests and broader affected build, typecheck, and lint checks (never vague `"run tests"`).
-- **Surface-matched runtime check** whenever unit tests alone do not prove real wiring:
+- **Surface-matched runtime check** whenever unit tests alone do not exercise the real entry point:
   - *Frontend / UI*: browser usage, Playwright/e2e check, screenshot or DOM verification, or explicit manual browser steps when headless execution is unavailable.
   - *Backend / API / CLI*: direct CLI run or `curl`/HTTP call against a running or in-process server, checking status, payload, and side effects.
   - *Data / worker / state*: realistic input run with saved-state read-back and observable retry or failure behavior.
