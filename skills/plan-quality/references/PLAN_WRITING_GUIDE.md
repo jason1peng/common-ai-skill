@@ -4,10 +4,17 @@
 
 ## Write for two readers
 
-- **The approver** is an engineer who knows the product and the goal, but not this code. They read the top of the plan to decide whether to go ahead.
-- **The implementer**, a person or an agent, needs exact names, paths, and commands.
+- **The approver** is an engineer who knows the product and the goal, but not this code. They read the top of the plan (`Overview`, diagram, and `Change`) to decide whether to go ahead.
+- **The implementer** — often an LLM in a **fresh session** with no memory of the planning conversation — reads `Implementation` and `Verification` to make the right change and prove it works without guessing.
 
-Write the Overview, the diagram, and the Change section for the approver. Put file paths, function names, commands, and links after the Change section, or at the end of the bullet that needs them.
+Keep `Overview`, the diagram, and `Change` free of low-level clutter so the approver can scan them in seconds. Put exact file paths, symbol names, settled design decisions, and commands in `Implementation` and `Verification` (or inside each phase's `Implementation` and `Verification` bullets in a multi-phase plan).
+
+### Guide the implementer with decisions, not pre-written code
+
+- **Do not omit findings as "obvious".** Context you just discovered while exploring the repo — target files, an existing helper or test to mirror, callers that rely on an error type, or a non-obvious repo rule — is invisible to a cold-start LLM session unless you write it down.
+- **Pin behavioral choices and boundaries.** State concrete rules for edge cases and failure modes (for example, which status codes retry and which fail immediately) so the implementer never invents product behavior.
+- **Do not paste pre-written implementation code or micro-step scripts.** Uncompiled multi-line code blocks, line numbers, and mechanical edit lists ("1. Open X, 2. Import Y, 3. Paste Z") go stale and anchor LLMs on broken snippets instead of the live file. Small type, CLI, or payload shapes are fine when defining a contract.
+- **Separate binding intent from adaptable mechanics.** `Scope`, `Not changing`, and behavioral/contract `Decisions` are authoritative; `Targets`, helper signatures, local control flow, and command flags are starting points the implementer verifies against live code (see `PLAN_QUALITY_CHECKLIST.md` §2).
 
 ## Use plain words
 
@@ -85,11 +92,19 @@ _Highlighted: the new retry steps._
 ## Change
 - Scope: for a timeout or server error, make at most 3 attempts in total, waiting a few seconds between them.
 - Not changing: which orders are saved, the import schedule, and how a failed import is reported.
-- Done when: a test where the partner fails twice and then succeeds saves every order, and a test where it always fails marks the import failed after exactly 3 attempts.
+- Out of scope: retrying other partner endpoints or changing how job failures are alerted.
+- Done when: a partner that fails twice recovers and saves every order, while a partner that always fails marks the import failed after 3 attempts.
 
-## Implementation notes
-- The retry belongs in `PartnerClient.fetchOrders`; reuse its existing timeout setting.
+## Implementation
+- Targets: add retry handling in `src/partners/PartnerClient.ts` (`fetchOrders`), mirroring the backoff helper in `src/common/retry.ts`.
+- Decisions: retry only network timeouts and HTTP 502/503/504 (max 3 total attempts, exponential backoff starting at 2s); fail immediately on 4xx or malformed payloads so bad credentials are not retried.
+- Guardrails: preserve `PartnerClient.fetchOrders` return type and thrown `PartnerFetchError` so `src/jobs/nightlyOrderImport.ts` records failure reasons unchanged; reuse the existing per-attempt request timeout.
+
+## Verification
+- Tests: in `src/partners/__tests__/PartnerClient.test.ts` and `src/jobs/__tests__/nightlyOrderImport.int.test.ts` (against a local stub HTTP server rather than mocking `PartnerClient`), assert: (1) two 503s followed by 200 saves every order, (2) three 503s marks the import failed after exactly 3 attempts, and (3) HTTP 401 fails on attempt 1 without retry.
+- Commands: `pnpm test -- PartnerClient nightlyOrderImport && pnpm typecheck && pnpm lint`
+- Runtime check: run `pnpm job:run nightly-order-import` against the local stub partner server and confirm the retry log lines, saved orders, and exit code 0.
 
 ## Execution checklist
-- [ ] The import makes up to 3 attempts on partner timeouts or server errors, and the Done-when tests pass.
+- [ ] The import makes up to 3 attempts on transient partner timeouts or 5xx errors, and all `Verification` checks pass.
 ````

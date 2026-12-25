@@ -1,6 +1,6 @@
 # Plan Quality Checklist
 
-A menu, not a template. Pull in only the items that reduce real ambiguity for the task at hand; leave the rest out without comment. The only always-required element is the final execution checklist (section 8). How the plan reads, including plain wording and its diagram, is covered by `PLAN_WRITING_GUIDE.md`.
+A menu for optional risks, not boilerplate to copy. Scope boundaries (section 1), grounded implementation decisions (section 2), concrete testing and verification (section 3), and the final execution checklist (section 8) belong in every plan. Pull in sections 4–7 only when they reduce real ambiguity for the task at hand; leave the rest out without comment. How the plan reads, including plain wording and its diagram, is covered by `PLAN_WRITING_GUIDE.md`.
 
 ## Phase justification test
 
@@ -24,7 +24,7 @@ Merge on sight:
 
 Final question for each phase: *what is lost about execution order, independence, gating, or failure recovery if this merges into its neighbor?* If nothing, merge it.
 
-Also avoid over-specifying inside a phase. Enumerating every work item constrains implementation choices without improving the plan.
+Inside a phase, pin decisions and boundaries rather than micro-steps: name target files, existing patterns to mirror, settled edge-case rules, and invariants, while omitting pre-written code dumps, brittle line numbers, and mechanical edit lists.
 
 ## Scope justification test
 
@@ -52,7 +52,34 @@ Remove on sight when simplifying:
 - If the user asked to simplify, reduce, or trim the plan, whether every remaining feature, edge case, and phase passes the scope test; list anything removed for that reason.
 - For cleanup, revert, or existing-review work: the intended review base or net diff target, and any surfaces that must stay zero-diff against it.
 
-## 2. Local prerequisites
+## 2. Implementation grounding and cold-start clarity
+
+Always required. Assume the implementer is an LLM or engineer starting in a fresh session without planning context.
+
+- Verified against the live repository before writing: real source/config/doc paths, existing helpers or patterns to mirror, and repository standards (`AGENTS.md`, `CLAUDE.md`, `docs/index.md`, `docs/principles.md` when present).
+- Pinned behavioral and edge-case decisions so the implementer never guesses behavioral or contract intent.
+- Callers, consumers, and invariants that must hold, plus generated or local files that must not be committed.
+- Every data change is classified as schema-only, data migration/backfill, or seeding.
+- Decisions and contracts only — no pre-written implementation code dumps, line numbers, or step-by-step mechanical edit scripts (small interface, CLI, or payload shapes are fine when defining a contract).
+- Hierarchy of truth when plan and repo disagree: `Scope`, `Not changing`, and behavioral/contract `Decisions` bind execution (stop and escalate if invalidated), whereas `Targets`, helper signatures, local control flow, and command flags yield to live repository code when minor planner oversights or repo drift appear.
+
+## 3. Testing and surface-matched verification
+
+Always required. Prove real behavior rather than internal mocks or narrow compilation checks.
+
+- **Meaningful behavioral tests**: target test file or suite and concrete scenarios (happy path, key failure/boundary cases, and non-regression). Prefer integration or real entry-point tests over isolated unit mocks that mock away the seam under change; skip useless tests for passive config or trivial data holders.
+- **Fail-before-fix proof for bug fixes**: specify how the regression test reproduces the bug (fails without the fix, passes with it) so a tautological test cannot pass by accident.
+- **Exact verified commands**: real repository commands for both focused tests and broader affected build, typecheck, and lint checks (never vague `"run tests"`).
+- **Surface-matched runtime check** whenever unit tests alone do not exercise the real entry point:
+  - *Frontend / UI*: browser usage, Playwright/e2e check, screenshot or DOM verification, or explicit manual browser steps when headless execution is unavailable.
+  - *Backend / API / CLI*: direct CLI run or `curl`/HTTP call against a running or in-process server, checking status, payload, and side effects.
+  - *Data / worker / state*: realistic input run with saved-state read-back and observable retry or failure behavior.
+  - If sandbox, credentials, or missing tooling block the agent from running a live check, require an explicit `Manual check:` item stating what a human must run and observe — never claim verified without running it.
+- **External contracts** (when added or altered): contract-visible operations/entry points; request/response required fields, types, and nullability; status, error, and compatibility behavior.
+- **Durable-state shape** (when added or altered): owner table/entity; columns, types, nullability, and defaults; keys/constraints; writer/reader; and saved-data read-back check.
+- **Preservation work**: which surfaces need behavioral checks versus zero-diff checks.
+
+## 4. Local prerequisites
 
 Include only when local setup is non-trivial.
 
@@ -62,17 +89,7 @@ Include only when local setup is non-trivial.
 - Known boot blockers or setup quirks.
 - If docs/config advertise an endpoint, port, profile, or run command, how the plan proves that mode actually starts.
 
-## 3. Acceptance and verification
-
-- What observable behavior proves the change works.
-- Which real consumer/user path gets exercised, not just internal state.
-- Which focused tests or commands run.
-- Prefer running the real entry point with realistic input, reading saved data back, and seeing the expected failures over source-only or mock-only evidence.
-- For external contracts: identify contract-visible operations/entry points; request/response required fields, types, and nullability; status, error, and compatibility behavior.
-- For durable-state shape: identify the owner table/entity; columns, types, nullability, and defaults; keys/constraints; and writer/reader.
-- For preservation work: which surfaces need behavioral checks versus zero-diff checks.
-
-## 4. Test data, state, and isolation
+## 5. Test data, state, and isolation
 
 Use when the change touches scoped state, tenancy, sessions, caches, request context, feature flags, or shared stores.
 
@@ -81,7 +98,7 @@ Use when the change touches scoped state, tenancy, sessions, caches, request con
 - Whether missing/default/no-context behavior needs verifying.
 - What data must not leak across scopes.
 
-## 5. Validation and error expectations
+## 6. Validation and error expectations
 
 Use when the change touches input validation, status codes, parsing, auth, or failure behavior.
 
@@ -90,18 +107,11 @@ Use when the change touches input validation, status codes, parsing, auth, or fa
 - Whether any non-2xx failure is acceptable.
 - Which validation polish is follow-up rather than required now.
 
-## 6. Completeness expectations
-
-- Expected source/config/script/doc files to change or add, including relevant repository instructions and actual consumers.
-- Expected tests to change or add.
-- Classify data changes as schema-only, data migration/backfill, or seeding.
-- Generated or local files that must not be committed.
-
 ## 7. Multi-phase execution and parallelization
 
 Use only when the work genuinely has more than one justified unit.
 
-- Stable identifier per phase, plus its goal, change surfaces, prerequisites, justification criterion, and observable done-when evidence that defines its completion gate; only (c) phases also pin the base ref/revision, writer/owner, and ownership handoff record.
+- Stable identifier per phase, plus its goal, grounded `Implementation` decisions, prerequisites, justification criterion, and concrete `Verification` that defines its completion gate; only (c) phases also pin the base ref/revision, writer/owner, and ownership handoff record.
 - Which units start immediately and which are blocked.
 - The exact artifact, decision, or evidence handed to each dependent unit.
 - Join point: name the integration step, prerequisite completion gates, and combined final end-to-end evidence.
@@ -117,7 +127,7 @@ Every final plan ends with an `Execution checklist` section or clear equivalent,
 - One task-specific, observable checkbox per justified phase that states its outcome in one short plain line. A single-unit plan gets exactly one checkbox.
 - Never a checkbox per work item, and never a copy of this canonical checklist.
 - Order checkboxes by dependency and reference phase identifiers when they exist.
-- Keep implementation detail, evidence, verification, cleanup, and docs expectations inside the phase definition; the checkbox names the outcome and does not repeat them.
+- Keep implementation decisions, test scenarios, commands, runtime checks, cleanup, and docs expectations inside `Implementation` and `Verification` (or the phase definition); the checkbox names the outcome and does not repeat them.
 - Represent parallel waves and their integration point, or state that execution is sequential.
 - Unresolved decisions needed before execution, including repository-instruction conflicts, become explicit blockers, not implementer guesswork; non-blocking assumptions are recorded separately.
 
