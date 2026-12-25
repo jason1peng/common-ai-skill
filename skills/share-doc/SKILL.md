@@ -1,21 +1,18 @@
 ---
 name: share-doc
-description: "Share a generated document (HTML, Markdown, PDF, image) with the user in a way they can actually open, whether they sit at this machine or connect remotely (SSH, phone, tablet, Tailscale). Picks the most private working channel, serves only the shared file, verifies the link, and stops the server afterward. Use when you produce a report, HTML explainer, diagram, or preview the user should open, or when the user says they cannot open a file:// link, are remote, or asks to share or send a doc."
+description: "Share a generated document (HTML, Markdown, PDF, image) with the user in a way they can actually open, whether they sit at this machine or connect remotely (SSH, phone, tablet, terminal bridge, Tailscale). Relies on the user's own messages to know they are remote, picks the most private working channel, serves only the shared file, verifies the link, and stops the server afterward. Use when you produce a report, HTML explainer, diagram, or preview the user should open, or when the user says they cannot open a file:// link, are remote, or asks to share or send a doc."
 ---
 
 # Share Doc
 
 A `file://` link or `open` command only helps a user sitting at this machine. Before handing over a document, pick a channel the user can open, keep it private, and prove the link works.
 
-## 1. Decide whether the user is local or remote
+## 1. Let the user's messages say whether they are remote
 
-Treat the user as **remote** when any of these hold; otherwise ask once rather than guessing:
+Do not try to detect it from the environment. SSH variables, terminal names, and running bridge or VPN processes look the same whether the user is at the machine or on a phone through a terminal bridge.
 
-- They said so ("I'm remote", "on my phone", "can't open that link").
-- The session runs over SSH (`SSH_CONNECTION` or `SSH_TTY` set), or in a remote/mobile agent client.
-- An earlier local `open` or `file://` link did not reach them.
-
-Local user: link the file with `file://` (and `open` it if they asked). Stop here.
+- **Remote**: the user said so in this conversation ("I'm remote", "on my phone", "I can't open that link"). Remember it for the rest of the conversation; do not ask again.
+- **Otherwise, local**: link the file with `file://` (and `open` it if they asked), add one line such as "If you're remote, tell me and I'll share a link you can open", and stop here.
 
 ## 2. Pick the channel (most private first)
 
