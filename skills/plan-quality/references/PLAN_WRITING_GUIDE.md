@@ -14,6 +14,7 @@ Keep `Overview`, the diagram, and `Change` free of low-level clutter so the appr
 - **Do not omit findings as "obvious".** Context you just discovered while exploring the repo — target files, an existing helper or test to mirror, callers that rely on an error type, or a non-obvious repo rule — is invisible to a cold-start LLM session unless you write it down.
 - **Pin behavioral choices and boundaries.** State concrete rules for edge cases and failure modes (for example, which status codes retry and which fail immediately) so the implementer never invents product behavior.
 - **Do not paste pre-written implementation code or micro-step scripts.** Uncompiled multi-line code blocks, line numbers, and mechanical edit lists ("1. Open X, 2. Import Y, 3. Paste Z") go stale and anchor LLMs on broken snippets instead of the live file. Small type, CLI, or payload shapes are fine when defining a contract.
+- **Separate binding intent from adaptable mechanics.** `Scope`, `Not changing`, and behavioral/contract `Decisions` are authoritative; file paths, internal helper names, and command flags are starting points the implementer must verify against live code so a minor planner oversight or recent merge does not confuse execution.
 
 ## Use plain words
 
