@@ -44,6 +44,13 @@ Remove on sight when simplifying:
 - Configuration flags, feature toggles, or abstractions for hypothetical future use
 - Phases or sections that exist only to host the above
 
+Common judgment calls:
+
+- **Requested behavior already exists**: say so in the Overview, keep it under `Not changing`, and verify it still works.
+- **Mirroring a pattern** copies its shape, not its extra options; list those extras under `Out of scope`.
+- **A caller would break** without an update: updating it is required (c). Improving it beyond that is new scope.
+- **Existing code breaks a rule this change documents**: list it as an `Out of scope` follow-up unless the user asked for it.
+
 ## 1. Scope boundaries
 
 - What must change; what must not change.
@@ -54,18 +61,18 @@ Remove on sight when simplifying:
 
 ## 2. Implementation grounding and cold-start clarity
 
-Always required. Assume the implementer is an LLM or engineer starting in a fresh session without planning context.
+Always required, sized to the change. Assume the implementer is an LLM or engineer starting in a fresh session without planning context and without this skill.
 
-- Verified against the live repository before writing: real source/config/doc paths, existing helpers or patterns to mirror, and repository standards (`AGENTS.md`, `CLAUDE.md`, `docs/index.md`, `docs/principles.md` when present).
+- Verified against the live repository before writing: real source/config/doc paths, existing helpers or patterns to mirror, and repository standards (`AGENTS.md`, `CLAUDE.md`, `docs/index.md`, `docs/principles.md` when present). Files to create are marked `(new)`; commands not confirmed to exist and work in this repo are marked `(unverified)`.
 - Pinned behavioral and edge-case decisions so the implementer never guesses behavioral or contract intent.
-- Callers, consumers, and invariants that must hold, plus generated or local files that must not be committed.
+- Callers, consumers, and invariants that must hold, plus generated or local files that must not be committed. Repo-required delivery steps, such as a review loop before the PR, fit in one `Guardrails` line.
 - Every data change is classified as schema-only, data migration/backfill, or seeding.
 - Decisions and contracts only — no pre-written implementation code dumps, line numbers, or step-by-step mechanical edit scripts (small interface, CLI, or payload shapes are fine when defining a contract).
-- Hierarchy of truth when plan and repo disagree: `Scope`, `Not changing`, and behavioral/contract `Decisions` bind execution (stop and escalate if invalidated), whereas `Targets`, helper signatures, local control flow, and command flags yield to live repository code when minor planner oversights or repo drift appear.
+- Hierarchy of truth, stated in the plan's `Execution rules` block so the implementer sees it: `Scope`, `Not changing`, and behavioral/contract `Decisions` bind execution (stop and ask if one cannot hold); `Targets`, helper signatures, local control flow, and command flags yield to live code, and every deviation is listed in the final report.
 
 ## 3. Testing and surface-matched verification
 
-Always required. Prove real behavior rather than internal mocks or narrow compilation checks.
+Always required, sized to the change: an item that does not apply says `N/A` with a short reason. Prove real behavior rather than internal mocks or narrow compilation checks.
 
 - **Meaningful behavioral tests**: target test file or suite and concrete scenarios (happy path, key failure/boundary cases, and non-regression). Prefer integration or real entry-point tests over isolated unit mocks that mock away the seam under change; skip useless tests for passive config or trivial data holders.
 - **Fail-before-fix proof for bug fixes**: specify how the regression test reproduces the bug (fails without the fix, passes with it) so a tautological test cannot pass by accident.
@@ -74,7 +81,7 @@ Always required. Prove real behavior rather than internal mocks or narrow compil
   - *Frontend / UI*: browser usage, Playwright/e2e check, screenshot or DOM verification, or explicit manual browser steps when headless execution is unavailable.
   - *Backend / API / CLI*: direct CLI run or `curl`/HTTP call against a running or in-process server, checking status, payload, and side effects.
   - *Data / worker / state*: realistic input run with saved-state read-back and observable retry or failure behavior.
-  - If sandbox, credentials, or missing tooling block the agent from running a live check, require an explicit `Manual check:` item stating what a human must run and observe — never claim verified without running it.
+  - If sandbox, credentials, or missing tooling block the agent from running a live check, or running it would touch live or shared systems, require an explicit `Manual check:` item stating what a human must run and observe — never claim verified without running it.
 - **External contracts** (when added or altered): contract-visible operations/entry points; request/response required fields, types, and nullability; status, error, and compatibility behavior.
 - **Durable-state shape** (when added or altered): owner table/entity; columns, types, nullability, and defaults; keys/constraints; writer/reader; and saved-data read-back check.
 - **Preservation work**: which surfaces need behavioral checks versus zero-diff checks.
@@ -125,6 +132,7 @@ Conceptually different work is not automatically parallel. Parallel work needs i
 Every final plan ends with an `Execution checklist` section or clear equivalent, even a one-phase plan.
 
 - One task-specific, observable checkbox per justified phase that states its outcome in one short plain line. A single-unit plan gets exactly one checkbox.
+- Preceded by the template's `Execution rules` block, copied unchanged.
 - Never a checkbox per work item, and never a copy of this canonical checklist.
 - Order checkboxes by dependency and reference phase identifiers when they exist.
 - Keep implementation decisions, test scenarios, commands, runtime checks, cleanup, and docs expectations inside `Implementation` and `Verification` (or the phase definition); the checkbox names the outcome and does not repeat them.
@@ -133,7 +141,7 @@ Every final plan ends with an `Execution checklist` section or clear equivalent,
 
 ## 9. Post-execution learning
 
-After a plan is executed, reviewed, debugged, or abandoned, convert each lesson into one of:
+After a plan is executed, reviewed, debugged, or abandoned, start from the implementer's reported deviations, then convert each lesson into one of:
 
 - a shared-skill candidate, if broadly reusable across repos and workflows;
 - repo-specific guidance, if it belongs in that repository's docs or agent instructions;
