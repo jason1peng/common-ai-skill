@@ -7,7 +7,7 @@ description: "Keeps implementation plans small, readable, and executable by a co
 
 ## Overview
 
-Use this skill to turn a request into a small implementation plan that an approver can read quickly and a cold-start implementer (a person or an LLM in a fresh session, often without this skill) can execute without guessing. It supports creating, reviewing, refining, retrofitting, and learning from plans.
+Use this skill to turn a request into a small implementation plan that an approver can read quickly and a cold-start implementer (a person or an LLM in a fresh session, often without this skill) can execute reliably. It supports creating, reviewing, refining, retrofitting, and learning from plans.
 
 A good plan is the **shortest** document that lets an approver decide without reading the code and lets a cold-start implementer make the right change and prove it works without guessing. Length, phase count, pre-written code dumps, and jargon are costs, not signals of quality.
 
@@ -135,6 +135,9 @@ flowchart LR
     P1["P1: short goal"] --> P3["P3: combine and run final checks"]
     P2["P2: short goal"] --> P3
 ```
+
+## Blockers and assumptions
+<only when there are any: decisions needed before execution, then assumptions; otherwise omit this section>
 
 ## Execution rules
 <the same three lines as in the default shape, unchanged>

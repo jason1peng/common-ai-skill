@@ -102,7 +102,10 @@ _Highlighted: the new retry steps._
 - Guardrails: preserve `PartnerClient.fetchOrders` return type and thrown `PartnerFetchError` so `src/jobs/nightlyOrderImport.ts` records failure reasons unchanged; reuse the existing per-attempt request timeout.
 
 ## Verification
-- Tests: in `src/partners/__tests__/PartnerClient.test.ts` and `src/jobs/__tests__/nightlyOrderImport.int.test.ts` (calling `runNightlyOrderImport()` against a local stub HTTP server rather than mocking `PartnerClient`), assert: (1) two 503s followed by 200 saves every order, (2) three 503s marks the import failed after exactly 3 attempts, and (3) a 401 or a 500 fails on attempt 1 without retry.
+- Tests: in `src/partners/__tests__/PartnerClient.test.ts` and `src/jobs/__tests__/nightlyOrderImport.int.test.ts` (calling `runNightlyOrderImport()` against a local stub HTTP server rather than mocking `PartnerClient`):
+  - Two 503s followed by 200 saves every order.
+  - Three 503s marks the import failed after exactly 3 attempts.
+  - A 401 or a 500 fails on attempt 1 without retry.
 - Commands: `pnpm test -- PartnerClient nightlyOrderImport && pnpm typecheck && pnpm lint`
 - Runtime check: the tests skip the job's command-line wiring, so start `pnpm stub:partner --fail-times 2`, then run `PARTNER_API_URL=http://localhost:4010 pnpm job:run nightly-order-import` (unverified); expect two retry log lines, saved orders, and exit code 0.
 
