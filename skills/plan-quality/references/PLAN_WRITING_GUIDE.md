@@ -107,7 +107,7 @@ _Highlighted: the new retry steps._
   - Three 503s marks the import failed after exactly 3 attempts.
   - A 401 or a 500 fails on attempt 1 without retry.
 - Commands: `pnpm test -- PartnerClient nightlyOrderImport && pnpm typecheck && pnpm lint`
-- Runtime check: the tests skip the job's command-line wiring, so start `pnpm stub:partner --fail-times 2`, then run `PARTNER_API_URL=http://localhost:4010 pnpm job:run nightly-order-import` (unverified); expect two retry log lines, saved orders, and exit code 0.
+- Runtime check: the tests skip the job's command-line wiring, so start `pnpm stub:partner --fail-times 2` (unverified), then run `PARTNER_API_URL=http://localhost:4010 pnpm job:run nightly-order-import` (unverified); expect two retry log lines, saved orders, and exit code 0.
 
 ## Execution rules
 - If live code differs from `Targets`, helper names, or commands, follow the code and list each difference in your final report.
