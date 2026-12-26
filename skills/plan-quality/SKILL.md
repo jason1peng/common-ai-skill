@@ -7,7 +7,7 @@ description: "Keeps implementation plans small, readable, and executable by a co
 
 ## Overview
 
-Use this skill to turn a request into a small, executable implementation plan that an approver can read quickly and a cold-start implementer (a person or an LLM in a fresh session) can execute reliably. It explains the change in plain words with a small diagram, defines scope and non-scope, pins grounded implementation decisions and guardrails, specifies concrete tests and surface-matched verification, and ends with a task-specific execution checklist. It supports creating, reviewing, refining, retrofitting, and learning from plans.
+Use this skill to turn a request into a small implementation plan that an approver can read quickly and a cold-start implementer (a person or an LLM in a fresh session, often without this skill) can execute reliably. It supports creating, reviewing, refining, retrofitting, and learning from plans.
 
 A good plan is the **shortest** document that lets an approver decide without reading the code and lets a cold-start implementer make the right change and prove it works without guessing. Length, phase count, pre-written code dumps, and jargon are costs, not signals of quality.
 
@@ -29,14 +29,12 @@ If a plan exceeds 3 phases, treat that as a defect until each phase is individua
 
 ## Workflow
 
-1. **Ground in the codebase before drafting.** Read the request, any existing plan, and repo standards when present (`AGENTS.md`, `CLAUDE.md`, `docs/index.md`, `docs/principles.md`). Inspect the actual target files, callers, existing patterns/tests to mirror, and real test/build/typecheck commands — never guess paths or commands.
+1. **Ground in the codebase before drafting.** Read the request, any existing plan, and repo standards when present (`AGENTS.md`, `CLAUDE.md`, `docs/index.md`, `docs/principles.md`). Inspect the actual target files, callers, existing patterns/tests to mirror, and real test/build/typecheck commands — never guess paths or commands. Mark any file the plan creates `(new)` and any command you have not confirmed exists and works in this repo `(unverified)`.
 2. Read `references/PLAN_WRITING_GUIDE.md`, then draft the top of the plan (`Overview`, diagram, `Change`) as **one** change in plain words for the approver: scope, what must not change, and high-level done-when outcome, adding one small diagram unless the change is trivial.
-3. Draft `Implementation` and `Verification` for a **cold-start implementer** with no memory of the planning conversation:
-   - In `Implementation`, name exact target files/entry points, existing repo patterns to mirror, settled behavioral/edge-case decisions, and caller/invariant guardrails. Pin decisions and boundaries — never paste pre-written code blocks, brittle line numbers, or micro-step edit scripts.
-   - In `Verification`, specify behavioral tests to add or update (including fail-before-fix proof for bug fixes), exact repo-verified test and build/typecheck/lint commands, and a surface-matched live/runtime check whenever unit tests alone do not exercise the real entry point (using an explicit `Manual check:` bullet if environment boundaries block the agent from running it).
+3. Draft `Implementation` and `Verification` for a **cold-start implementer** with no memory of the planning conversation, following checklist sections 2 and 3. Pin decisions and boundaries; never paste pre-written code, line numbers, or micro-step edit scripts. Copy the template's `Execution rules` block unchanged: the implementer may not have this skill loaded, so the plan itself must say what binds, what bends, and how to report.
 4. Read `references/PLAN_QUALITY_CHECKLIST.md` and pull in only the optional items that reduce real ambiguity for this task. Only when a plan adds or alters an external contract or changes data, require explicit contract/state-shape, data-classification (schema-only, migration/backfill, seeding), and read-back evidence. Always apply its scope test to planned features, edge cases, and future-proofing, removing unrequested scope while preserving explicitly requested or approved behavior.
 5. Only if the work truly has separable units: split into `Phases`, write one `Why separate:` justification line per phase, give each phase concrete `Implementation` and `Verification` bullets, and draw the phase order when phases run in parallel.
-6. Classify unknowns instead of guessing: decisions needed before execution are explicit blockers; everything else is a recorded assumption or follow-up.
+6. Classify unknowns instead of guessing: decisions needed before execution are explicit blockers; everything else is a recorded assumption or follow-up. Put them under `Blockers and assumptions`, and leave that section out when there are none.
 7. End with a task-specific `Execution checklist`: one short checkbox per phase (so usually one checkbox).
 8. Reread twice: top sections (`Overview`, diagram, `Change`) as the **approver** who has not opened the code, and bottom sections (`Implementation`, `Verification`) as a **cold-start LLM** checking for unpinned choices, missing callers, or mock-only verification traps.
 
@@ -45,10 +43,9 @@ If a plan exceeds 3 phases, treat that as a defect until each phase is individua
 - Every generated plan starts with a concise `## Overview` section before `## Change` or `## Phases`. Its text is 1–3 plain sentences covering the problem or goal, what changes, and the intended outcome; the diagram, when there is one, comes right after. Keep detailed scope, implementation decisions, and verification commands in the sections that follow.
 - Write for two readers, following `references/PLAN_WRITING_GUIDE.md`: plain words, short sentences, one idea per bullet, and project-specific terms explained once in `Overview` and `Change` for the approver; exact paths, symbols, decisions, and commands in `Implementation` and `Verification` for the cold-start implementer.
 - Include one small Mermaid diagram in the Overview unless the change is trivial, such as a one-line fix. When phases run in parallel, also draw the phase order under `## Parallelization`. Diagrams illustrate the text and never add scope.
-- Scope, out-of-scope, grounded `Implementation`, and concrete `Verification` are always present.
-- `Implementation` must not omit discovered file paths, reference patterns, caller constraints, or settled edge-case decisions as "obvious", and must not prescribe pre-written implementation code dumps, line numbers, or mechanical step-by-step edit lists.
-- Keep binding intent (`Scope`, `Not changing`, behavioral/contract `Decisions`) separate from adaptable mechanics (`Targets`, helper signatures, local control flow, command flags); resolve plan-vs-repo drift per the hierarchy of truth in `references/PLAN_QUALITY_CHECKLIST.md`.
-- `Verification` specifies: (1) target test file/suite and behavioral cases (preferring real integration/entry-point paths over mocking the seam under change, plus fail-before-fix proof for bug fixes), (2) exact repo-verified test and typecheck/lint/build commands, and (3) a surface-matched live/runtime check (CLI, API/HTTP call, browser/UI check, or state read-back) whenever unit tests alone do not exercise the real entry point — or an explicit `Manual check:` bullet when sandbox/credentials prevent automated execution.
+- Scope, out-of-scope, `Implementation`, `Verification`, and `Execution rules` are always present. Size them to the change: for a trivial or docs-only change one line per section is enough, and a sub-bullet that does not apply says `N/A` with a short reason, such as `Commands: N/A, docs only`.
+- `Implementation` and `Verification` follow checklist sections 2 and 3. Do not omit discovered paths, patterns to mirror, callers, or settled edge-case rules as "obvious"; do not paste pre-written code, line numbers, or mechanical edit lists.
+- `Execution rules` is the template's three-line block, copied unchanged. It is how the hierarchy of truth in checklist section 2 reaches an implementer who never loaded this skill.
 - Phase identifiers, `Depends on`, `Produces`, handoffs, waves, and join gates appear **only** in genuinely multi-phase plans. Never write `Depends on: none` for a single-unit plan.
 - Each phase in a multi-phase plan carries a one-line `Why separate:` reason that states, in plain words, which checklist phase test (a–d) it meets, for example "runs in parallel with P2; they share no files". A bare letter is not a reason.
 - A `Parallelization` line is required only when there is more than one phase; state which phases run concurrently, or that execution is sequential and why.
@@ -76,14 +73,22 @@ _Highlighted: <what is new or changed>._
 - Done when: <plain-language summary of observable proof for the approver>
 
 ## Implementation
-- Targets: <exact files/modules/entry points to change, and existing repo pattern to mirror>
+- Targets: <exact files/modules/entry points to change, files to create marked `(new)`, and existing repo pattern to mirror>
 - Decisions: <settled behavior, edge-case rules, and contracts so the implementer never guesses>
 - Guardrails: <affected callers, invariants, or repo rules to preserve; no pre-written code dumps>
 
 ## Verification
 - Tests: <target test file/suite and behavioral cases to assert; for bug fixes, fail-before-fix proof>
-- Commands: <exact repo-verified focused test + build/typecheck/lint commands>
-- Runtime check: <surface-matched live CLI/API/browser/read-back check, or `Manual check:` if environment-blocked; omit only when unit tests alone already exercise the real entry point>
+- Commands: <exact focused test + build/typecheck/lint commands; mark any not confirmed to work here `(unverified)`>
+- Runtime check: <live CLI/API/browser/read-back check, or `Manual check:` if environment-blocked or risky to live systems; `N/A` with reason when tests already run the real entry point>
+
+## Blockers and assumptions
+<only when there are any: decisions needed before execution, then assumptions; otherwise omit this section>
+
+## Execution rules
+- If live code differs from `Targets`, helper names, or commands, follow the code and list each difference in your final report.
+- If a `Scope`, `Not changing`, or `Decisions` item cannot hold, stop and ask before changing behavior.
+- Report a check as passed only if you ran it; hand `Manual check:` items to a human.
 
 ## Execution checklist
 - [ ] <the outcome in one short line>, and all `Verification` checks pass.
@@ -131,6 +136,12 @@ flowchart LR
     P2["P2: short goal"] --> P3
 ```
 
+## Blockers and assumptions
+<only when there are any: decisions needed before execution, then assumptions; otherwise omit this section>
+
+## Execution rules
+<the same three lines as in the default shape, unchanged>
+
 ## Execution checklist
 - [ ] P1: <outcome in one short line>, verified.
 - [ ] P2: <outcome in one short line>, verified.
@@ -144,10 +155,11 @@ When reviewing a plan, lead with what to cut, then what would cause a cold-start
 - Phases that fail the justification test, and the merge target for each
 - Sections that are boilerplate, pre-written code dumps, or micro-step edit scripts rather than task-specific decisions
 - Scope that should be cut because it was never requested or approved, versus scope that must stay because it was explicitly requested or previously approved
-- Unverified or guessed file paths, commands, or patterns not grounded in the repository
+- Unverified or guessed file paths, commands, or patterns, including new files not marked `(new)` and unconfirmed commands not marked `(unverified)`
 - Cold-start gaps where an LLM would have to guess edge-case behavior, miss an affected caller, or violate repo standards
-- Weak verification: mock-only or tautological tests, missing fail-before-fix proof on bug fixes, missing build/typecheck/lint commands, or missing surface-matched live/runtime checks (or silent omission instead of `Manual check:` when environment-blocked)
-- Missing overview, scope boundaries, or real dependencies
+- Weak verification against checklist section 3: mock-only or tautological tests, no fail-before-fix proof, missing commands, or a missing runtime check silently omitted instead of `N/A` or `Manual check:`
+- Ceremony on trivial changes: sub-bullets padded where `N/A` with a reason would do
+- Missing overview, scope boundaries, `Execution rules`, or real dependencies
 - Unsafe parallelization assumptions
 - Whether the execution checklist is followable without inventing decisions
 - For plans adding or altering an external contract or changing data: check implicit contracts, durable-state shape, data classification, and read-back evidence
