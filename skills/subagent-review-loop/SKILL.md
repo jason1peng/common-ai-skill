@@ -1,13 +1,19 @@
 ---
 name: subagent-review-loop
-description: "Run an iterative subagent code-review loop: launch one or more read-only reviewer subagents (optionally a panel with different models/thinking levels), triage their verdicts, fix blocking findings in the parent session, verify build/tests, push, and re-review until all reviewers return APPROVED. Use when the user asks for a review loop, reviewer-driven polish, \"review until approved\", a second-model review pass, or multi-reviewer/multi-model review on a branch or PR."
+description: "Run an iterative subagent code-review loop: launch one or more clean-context read-only reviewer subagents (optionally a panel with different models/thinking levels), triage their verdicts, fix blocking findings in the parent session, verify build/tests, push, and re-review until all reviewers return APPROVED. Use when the user asks for a review loop, reviewer-driven polish, \"review until approved\", a second-model review pass, or multi-reviewer/multi-model review on a branch or PR."
 ---
 
 # Subagent Review Loop
 
 Orchestrate a bounded fix/re-review cycle between the parent session (the only
-writer) and a read-only reviewer subagent. The reviewer never edits files; the
-parent never reviews its own work as a substitute for the reviewer.
+writer) and clean-context read-only reviewer subagents. The reviewer never
+edits files; the parent never reviews its own work as a substitute for the
+reviewer.
+
+This protocol is agent-agnostic: use whatever subagent/delegation mechanism
+your harness provides (e.g. a `subagent`/task tool, workflow runner, or CLI
+spawn). "Clean subagent" means a fresh child with no inherited conversation
+history.
 
 ## When to use
 
@@ -28,36 +34,33 @@ review; one reviewer pass is then enough.
 2. Open or identify the PR. GitHub rejects empty PRs: the branch needs at
    least one commit that differs from the base.
 3. Read the repo's own standards first if present (`AGENTS.md`,
-   `docs/principles.md`). Builtin reviewer agents inherit `AGENTS.md`
-   automatically via project context; pass the principles path in the task if
-   the repo keeps standards elsewhere.
+   `docs/principles.md`). Reviewer subagents do not necessarily inherit project
+   instructions automatically — pass the relevant standards paths in the task
+   when the repo keeps them outside the agent's default context.
 
 ### Phase 1 — Launch the reviewer (per round)
 
-Use the `subagent` tool with a **builtin read-only agent** (e.g. `reviewer`)
-and, if the user named a model, that exact provider/model id. **Default the
-thinking level to medium**: always pass an explicit `:thinking` suffix, with
-one exception — the user named neither model nor thinking and a builtin agent
-whose spec's `thinking:` field (in the agent definition file, e.g.
-`~/.pi/agent/npm/node_modules/pi-subagents/agents/reviewer.md`; note levels
-vary per agent, `reviewer` is `high`, `researcher` is `medium`) already
-equals the level the loop would request, so it may launch without a model
-override. Otherwise the user's choice wins; absent a choice, use the
-session's default model at `:medium` (e.g. `model:
-"provider/model-id:medium"`).
+Launch a **clean-context, read-only reviewer subagent** through your harness's
+subagent/delegation mechanism. Use a reviewer role/toolset with no file-edit
+tools when the harness provides one; otherwise state explicitly in the task
+that the child is read-only and must not edit, commit, or push.
 
-Before launching, validate against the configured model list (first check
-`~/.pi/agent/models.json`): the model id exists, the agent name is a valid
-builtin, **and the model supports the requested thinking level** (check that
-model's `thinkingLevelMap`; a `null` entry means unsupported). If the
-requested level is unsupported, use the nearest supported level (typically
-`:high`).
+Model/effort selection: the user's choice wins when named. Absent a choice,
+use the session's default model with medium reasoning/thinking effort when the
+harness exposes effort levels. Validate model ids (and effort levels, if the
+harness supports them) against the harness's configured models before
+launching; if a requested effort is unsupported, use the nearest supported
+level. Note that named agent roles can carry their own default effort — do not
+override unnecessarily if it already matches the loop's intent.
 
 The task prompt must state:
 
-- **Scope**: exact files/commit range and what changed. Note: `watchdog_diff`
-  cannot inspect committed ranges; either supply a diff artifact or tell the
-  reviewer to review the current committed state of the named files.
+- **Direct inspection**: the reviewer must inspect the repository, relevant
+  standards, and the current diff directly from files and commands — not rely
+  on the parent's conversation history or claims. It must not edit files.
+- **Scope**: exact files/commit range and what changed. If the reviewer cannot
+  inspect a committed range in your harness, either supply a diff artifact or
+  tell the reviewer to review the current committed state of the named files.
 - **Round context**: which findings from prior rounds were fixed and how, plus
   the specific questions to verify (e.g. "does the guard break the retry
   path?").
@@ -68,16 +71,18 @@ The task prompt must state:
     `VERDICT: CHANGES_REQUESTED`.
   - Output must end with **exactly one** `VERDICT:` line.
 
-Launches run detached/async; do not poll or `bg_wait` — the session is woken
-on completion. Use a one-shot `status` check only if the user asks.
+Launch reviews in the background / detached when the harness supports it and
+rely on the completion notification; do not poll. Use a one-shot status check
+only if the user asks.
 
 #### Multi-reviewer panel (optional)
 
 When the user asks for multiple reviewers (different models or thinking
-levels), launch them as **independent parallel async `subagent` calls in one
-reply**, each with the same task template but its own `model` override (e.g.
-`provider/a:high`, `provider/b:minimal`). Validate every model id **and its
-thinking level** (per Phase 1) before launching. Keep the panel small (2–3); more
+levels), launch them as **independent parallel clean-context reviewer
+subagents** in one step/reply, each with the same task template and verdict
+contract. If the harness supports per-launch model/effort overrides, give each
+its own; otherwise diversify by review angle. Validate every model id (and
+effort level, per Phase 1) before launching. Keep the panel small (2–3); more
 reviewers cost tokens without proportionally better signal.
 
 Panel triage rules (in addition to Phase 2):
@@ -95,7 +100,7 @@ Panel triage rules (in addition to Phase 2):
 
 ### Phase 2 — Triage (parent)
 
-- Read each reviewer's output file. **Do not trust the verdict label**: verify
+- Read each reviewer's output. **Do not trust the verdict label**: verify
   each blocking claim against the code before accepting it; reject findings
   that are speculative, out of scope, or already covered.
 - Fix all accepted blocking findings. Cheap, high-value non-blocking items may
@@ -111,6 +116,15 @@ Panel triage rules (in addition to Phase 2):
 3. Commit and push (updates the PR).
 4. Launch the next round with the round-N fixes summarized as verification
    questions.
+
+## Harness automation
+
+A repository may include an automated workflow script that implements this
+protocol (for example, a harness workflow that fans out the reviewers and
+applies fixes via a writer subagent). If such a script exists and your harness
+supports it, you may delegate the loop to it; this skill remains the protocol
+source of truth, and the parent session keeps final triage, commit, push, and
+merge authority.
 
 ### Loop guardrails
 

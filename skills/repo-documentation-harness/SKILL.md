@@ -80,6 +80,15 @@ Code should be easy to understand and change.
 - When duplication appears, modularize or extract helpers/components.
 - Follow good engineering principles without overengineering.
 - Optimize for future maintainers being able to understand the code quickly.
+
+## 4. Never Push Directly to the Default Branch
+
+Every change goes through a branch and a pull request.
+
+- Create a branch for every change, even small docs or cleanup changes.
+- Open a pull request for review before merging.
+- Merge only after required checks/review pass and the user approves.
+- Never commit or push directly to `main` (or the repo's default branch).
 ```
 
 Adapt wording to match the repository's existing stack and test standards.
