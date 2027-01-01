@@ -1,6 +1,6 @@
 # Common AI Skills
 
-Shared source-of-truth repository for reusable AI/pi skills.
+Shared source-of-truth repository for reusable AI agent skills (loaded in pi via `Local pi Setup` below).
 
 ## Skills
 
@@ -9,7 +9,7 @@ Shared source-of-truth repository for reusable AI/pi skills.
 - `skills/worktree-branch-cleanup/` - read-only audit of git worktrees and local branches producing a DELETE / KEEP / REVIEW report with evidence and suggested cleanup commands.
 - `skills/meeting-transcript-to-slack/` - transcript-first meeting summaries with a user review/approval gate before Slack posting.
 - `skills/share-doc/` - share generated docs (HTML, Markdown, PDF, images) so the user can open them locally or remotely: private-first channel choice (Tailscale, LAN, existing PR/repo, public only with approval), single-file serving, link verification, and cleanup.
-- `skills/subagent-review-loop/` - iterative reviewer-subagent fix/re-review loop with optional multi-model reviewer panels, verdict triage, parent-side verification, and round guardrails.
+- `skills/subagent-review-loop/` - agent-agnostic iterative reviewer-subagent fix/re-review loop with optional multi-model reviewer panels, verdict triage, parent-side verification, and round guardrails.
 
 ## Local pi Setup
 
