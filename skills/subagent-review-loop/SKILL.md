@@ -30,9 +30,11 @@ review; one reviewer pass is then enough.
 
 1. Confirm the work is committed on a review branch (not the default branch),
    with build and tests green: run the repo's test command yourself.
-   Reviewer subagents usually have **no shell tool** and cannot run builds.
-2. Open or identify the PR. GitHub rejects empty PRs: the branch needs at
-   least one commit that differs from the base.
+   Reviewer subagents may have **no shell tool** and cannot run builds; if
+   they lack shell access, supply a diff artifact or tell them to review the
+   committed state of the named files.
+2. Open or identify the PR. Most forges reject empty PRs/MRs: the branch needs
+   at least one commit that differs from the base.
 3. Read the repo's own standards first if present (`AGENTS.md`,
    `docs/principles.md`). Reviewer subagents do not necessarily inherit project
    instructions automatically — pass the relevant standards paths in the task
@@ -56,8 +58,9 @@ override unnecessarily if it already matches the loop's intent.
 The task prompt must state:
 
 - **Direct inspection**: the reviewer must inspect the repository, relevant
-  standards, and the current diff directly from files and commands — not rely
-  on the parent's conversation history or claims. It must not edit files.
+  standards, and the current diff directly from files, or from commands when
+  the reviewer has a shell tool (or a supplied diff artifact otherwise) — not
+  rely on the parent's conversation history or claims. It must not edit files.
 - **Scope**: exact files/commit range and what changed. If the reviewer cannot
   inspect a committed range in your harness, either supply a diff artifact or
   tell the reviewer to review the current committed state of the named files.
@@ -92,9 +95,10 @@ Panel triage rules (in addition to Phase 2):
 - A deduplicated finding is **accepted as blocking if at least one reviewer
   flagged it BLOCKING and parent verification confirms it**; reviewer
   disagreements are noted, not auto-resolved by vote.
-- The round passes only when **every** panel member's verdict is APPROVED or
-  has had all of its blocking findings rejected in triage; one
-  CHANGES_REQUESTED with a confirmed blocking finding keeps the loop going.
+- The round passes only when **every** panel member has no confirmed blocking
+  findings (APPROVED, or CHANGES_REQUESTED with only NON-BLOCKING findings
+  after triage); one CHANGES_REQUESTED with a confirmed blocking finding keeps
+  the loop going.
 - Give each reviewer the identical scope and verdict contract so outputs are
   comparable.
 
@@ -113,7 +117,8 @@ Panel triage rules (in addition to Phase 2):
 1. Run build + full test suite yourself; fix fallout.
 2. Rebuild/relaunch the app or run the repo's smoke check if the change is
    user-visible.
-3. Commit and push (updates the PR).
+3. Commit and push to the review branch (never the default branch; updates
+   the PR).
 4. Launch the next round with the round-N fixes summarized as verification
    questions.
 
@@ -121,12 +126,13 @@ Panel triage rules (in addition to Phase 2):
 
 A repository may include an automated workflow script that implements this
 protocol (for example, a harness workflow that fans out the reviewers and
-applies fixes via a writer subagent). If such a script exists and your harness
-supports it, you may delegate the loop to it; this skill remains the protocol
-source of truth, and the parent session keeps final triage, commit, push, and
-merge authority.
+applies fixes via a writer subagent). Look for one in the repo's
+workflow/automation directory (e.g. `workflows/` or `scripts/`), or ask the
+user. If such a script exists and your harness supports it, you may delegate
+the loop to it; this skill remains the protocol source of truth, and the
+parent session keeps final triage, commit, push, and merge authority.
 
-### Loop guardrails
+## Loop guardrails
 
 - Default cap: **3 rounds**. At the cap with findings still open, stop and
   present the remaining findings to the user rather than looping forever.

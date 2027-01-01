@@ -1,6 +1,6 @@
 # Common AI Skills
 
-Shared source-of-truth repository for reusable AI/pi skills.
+Shared source-of-truth repository for reusable AI agent skills (loaded in pi via `Local pi Setup` below).
 
 ## Skills
 

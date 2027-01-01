@@ -81,7 +81,7 @@ Code should be easy to understand and change.
 - Follow good engineering principles without overengineering.
 - Optimize for future maintainers being able to understand the code quickly.
 
-## 4. Never Push Directly to the Default Branch
+## 4. Never Commit or Push Directly to the Default Branch
 
 Every change goes through a branch and a pull request.
 
